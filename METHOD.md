@@ -5,7 +5,7 @@ description: 每天傍晚推送 Davis 当晚的晚霞指数（0–10 分）、�
 
 生成今晚 Davis, CA 的「晚霞指数」播报，用中文输出，简洁（正文控制在 150–250 字 + 一个小表格）。
 
-坐标：Davis, CA = 38.5449N, -121.7405W。用 `Bash` + `curl` 调 open-meteo 免费 API（无需 key）。注意：本机 `python`/`python3` 是 Microsoft Store 存根，会静默退出，**解析 JSON 一律用 `py`**。
+坐标：Davis, CA = 38.5449N, -121.7405W。用 `Bash` + `curl` 调 open-meteo 免费 API（无需 key）。运行环境是 macOS，解析 JSON 用 `python3`。
 
 ## 步骤
 
@@ -67,11 +67,11 @@ hourly=relative_humidity_1000hPa,relative_humidity_925hPa,relative_humidity_850h
 
 **一天只写一段播报。** 同一晚若重算，把原文替换掉、不要往同一个文件里追加第二个表——解析器会把多个表拼在一起，变成一堆互相矛盾的因子行。
 
-## 存档并推送到 GitHub（在聊天里输出播报之后再做）
+## 存档并推送
 
-仓库：`E:\OneDrive - University of California, Davis\PhD\Projects\davis_sunset`（路径有空格，命令里一律加引号）
+运行方式：这台 Mac 上 Claude 桌面端的本地定时任务 `davis-sunset-index`（本地仓库 `~/Developer/davis_sunset`），每天日落前约 1 小时跑一次，跑完把自己的触发时间挪到第二天日落前约 70 分钟。**不再有 Windows 或云端的定时任务。**
 
-1. 把播报**逐字**写进 `reports/YYYY-MM-DD.md`（用当天 Davis 本地日期），格式对齐已有文件：
+1. 把播报写进 `reports/YYYY-MM-DD.md`（用当天 Davis 本地日期），格式对齐已有文件：
 
 ```markdown
 ---
@@ -80,47 +80,23 @@ location: Davis, CA
 sunset: "19:35"
 sunset_azimuth: 279.4
 score: 5
-source: claude-code scheduled task `davis-sunset-index`
+source: Mac 本地定时任务 `davis-sunset-index`
 ---
 
 # Davis 晚霞指数 · 2026-09-02
 
-> 由 Claude Code 定时任务 `davis-sunset-index` 自动生成。数据源：open-meteo forecast / air-quality API（ECMWF / GFS / ICON 三模式交叉验证）。
+> 自动生成。数据源：open-meteo forecast / air-quality API（ECMWF / GFS / ICON 三模式交叉验证）。
 
 ## 18:33 定时播报
 
-<播报正文，与聊天里输出的完全一致>
+<播报正文>
 ```
 
 置信度低的时候在 frontmatter 里加一行 `confidence: low`。
 
-2. 在 `README.md` 的「播报存档」表**最上面**插一行：`| [YYYY-MM-DD](reports/YYYY-MM-DD.md) | 分数 | 日落 | 一句话 |`。
+2. 在 `README.md` 的「播报存档」表**最上面**插一行：`| [YYYY-MM-DD](reports/YYYY-MM-DD.md) | 分数 | 日落 | 一句话 |`；当天已有行就替换。
 
-3. commit + push：
-
-```bash
-cd "E:/OneDrive - University of California, Davis/PhD/Projects/davis_sunset" && git add -A && git commit -q -m "Sunset index YYYY-MM-DD: N/10" && git push -q origin main
-```
-
-commit message 结尾加一行 `Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>`。
-
-**如果 push 失败**（网络、凭据、冲突）：不要重试超过一次，也不要动 `--force`。保留本地 commit，在聊天末尾用一行说明失败原因即可——播报本身已经发出去了，推送是附加动作。若是冲突，先 `git pull --rebase` 再推一次。
-
-4. 确认网站重新部署成功。
-
-**不要在本地跑 `npm run build:pages`。** `pages-dist/` 和 `dist/` 都在 `.gitignore` 里，本地构建产物不会被推上去、纯属浪费几分钟。真正的构建在 GitHub Actions（`.github/workflows/deploy-pages.yml`）里跑：push 到 `main` 就触发，`npm ci` → `npm run build:pages` → 部署到 Pages。站点用 `import.meta.glob('../reports/*.md')` 自动扫目录，**新增 md 不需要改任何前端代码或清单**。
-
-push 之后等约 90 秒，用公开 API 查最近一次运行（仓库是 public，不需要凭据）：
-
-```bash
-sleep 90 && curl -s "https://api.github.com/repos/cubhe/davis_sunset/actions/runs?branch=main&per_page=1" | py -c "import json,sys; r=json.load(sys.stdin)['workflow_runs'][0]; print(r['status'], r['conclusion'], r['html_url'])"
-```
-
-`completed success` 就成了，站点是 <https://cubhe.github.io/davis_sunset/>。若还是 `in_progress` 就再等一轮；若 `failure`，把 `html_url` 贴到聊天里说明构建失败，**不要自己去改前端代码修**——播报文件已经推上去了，下次构建会带上。
-
-## 触发时间跟着日落走
-
-晚间任务不再固定 18:30：每次运行都会取第二天的日落时间，把自己的 cron 改到「日落前约 1 小时」（再减去调度器的几分钟抖动）。漏跑一天也无妨，日落每天只挪 1–2 分钟。
+3. commit + push 到 `main`（失败最多重试一次，冲突先 `git pull --rebase`，不要 `--force`）。不要本地跑 `npm run build:pages`：push 到 `main` 后 GitHub Actions（`.github/workflows/deploy-pages.yml`）自动构建部署到 <https://cubhe.github.io/davis_sunset/>。站点用 `import.meta.glob('../reports/*.md')` 自动扫目录，**新增 md 不需要改任何前端代码或清单**。
 
 ## South Hayward 的差异
 

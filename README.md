@@ -2,7 +2,7 @@
 
 每天为 **Davis, CA (38.5449°N, 121.7405°W)** 和 **South Hayward, CA (37.6344°N, 122.0572°W)** 各生成一份晚霞预报：0–10 分的指数、日落时间与方位角、因子拆解表、峰值时间窗和观测点建议。网站右上角的按钮可以在两个地点之间切换。
 
-由 Claude Code 的定时任务每天跑两次并推送到本仓库：`davis-sunset-index-am` 11:00 (PT) 出早报，`davis-sunset-index` 在**日落前约 1 小时**出确认版（每次运行都会把第二天的触发时间挪到新的日落前 1 小时）。Davis 播报在 `reports/`，South Hayward 在 `reports/hayward/`。方法说明见 [METHOD.md](METHOD.md)。
+由 Mac 上 Claude 桌面端的本地定时任务 `davis-sunset-index` 每天在**日落前约 1 小时**跑一次并推送到本仓库。Davis 播报在 `reports/`，South Hayward 在 `reports/hayward/`。方法说明见 [METHOD.md](METHOD.md)。
 
 ## 方法一句话版
 
@@ -171,7 +171,7 @@ South Hayward 用同一套方法，另加一个 35 km 的半岛山脊点，并�
 
 ```
 ├── README.md      本文件，含全部播报索引
-├── METHOD.md      定时任务的完整 prompt（评分标准、API 调用、判读要点）
+├── METHOD.md      播报方法与输出格式（评分标准、API 调用、判读要点）
 ├── reports/       一天一个 md，frontmatter 记录 date / sunset / azimuth / score
 │
 └── app/ components/ lib/ hooks/ public/    展示站点
